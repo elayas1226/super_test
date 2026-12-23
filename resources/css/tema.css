@@ -1,0 +1,908 @@
+/*
+ * ============================================================================
+ *  TEMA VISUAL "Marino y plata": menú azul marino, contenido gris claro, tarjetas
+ *  blancas sobrias. Sin franja ni degradados; el color solo marca estado y acciones.
+ *
+ *  Todo el aspecto nuevo vive en ESTE archivo. Para volver al estilo anterior
+ *  basta con quitar la línea  @import "./tema.css";  de app.css y recompilar.
+ * ============================================================================
+ */
+
+/* ---------- Variables (claro y oscuro) ---------- */
+:root {
+    --t-fondo: #dde4ee; /* plata azulada: el margen alrededor del menú flotante ya no se ve blanco */
+    --t-tarjeta: #ffffff;
+    --t-borde: #e3e6ec;
+    --t-sombra: 0 1px 2px rgba(15, 31, 61, 0.06);
+    --t-sombra-fuerte: 0 2px 8px rgba(15, 31, 61, 0.08);
+    --t-texto-fuerte: #0f1f3d;
+    --t-muted: #64748b;
+    --t-dorado: #b8893b;
+    --t-icono-bg: #e8eefc;
+    --t-icono-fg: #1e3a8a;
+
+    /* Menú lateral */
+    --t-menu: #0f1f3d;
+    --t-menu-texto: #bfc9dc;
+    --t-menu-titulo: #7f8ead;
+    --t-menu-hover: rgba(255, 255, 255, 0.07);
+    --t-menu-linea: rgba(255, 255, 255, 0.14);
+    --t-activo: #1d3260;
+}
+
+:root.dark {
+    --t-fondo: #0b1220;
+    --t-tarjeta: #151c2c;
+    --t-borde: #263046;
+    --t-sombra: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --t-sombra-fuerte: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --t-texto-fuerte: #f1f5f9;
+    --t-muted: #94a3b8;
+    --t-icono-bg: rgba(96, 165, 250, 0.14);
+    --t-icono-fg: #93b4f5;
+
+    --t-menu: #0a1426;
+    --t-activo: #1d3260;
+}
+
+body {
+    background: var(--t-fondo);
+}
+
+/* ---------- Franja de color de fondo ----------
+   Va con position:absolute (fuera del flujo) porque la cuadrícula de Flux exige que el
+   encabezado esté justo después del menú lateral; un elemento normal en medio la rompería. */
+.fondo-franja {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 0;
+    display: none; /* la franja ya no se usa: el fondo es gris liso */
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* El contenido va por encima de la franja */
+[data-flux-main] {
+    position: relative;
+    z-index: 1;
+}
+
+/* Modo inset de Flux (encabezado y menú fijos): quita la tarjeta blanca con borde que Flux le pone al contenido */
+[data-flux-main][data-flux-main-inset] {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 0;
+}
+
+/* ---------- Encabezado flotante ---------- */
+[data-flux-header] {
+    margin: 0.75rem 0.75rem 0;
+    padding-inline: 1rem;
+    min-height: 4rem;
+    background: var(--t-tarjeta);
+    border: 1px solid var(--t-borde);
+    border-radius: 0.75rem;
+    box-shadow: var(--t-sombra-fuerte);
+}
+
+/* ---------- Móvil: encabezado fijo arriba ----------
+   En pantallas chicas la página sí hace scroll completa, así que el encabezado se fija con position: fixed
+   y el contenido baja lo que mide el encabezado. */
+@media (max-width: 63.999rem) {
+    [data-flux-header] {
+        position: fixed;
+        top: 0.75rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        margin: 0;
+        z-index: 10;
+    }
+
+    [data-flux-main] {
+        padding-top: 5.75rem;
+    }
+}
+
+/* ---------- Menú lateral: azul marino en TODOS los tamaños ----------
+   Flux no le pone fondo al menú; si el color solo estuviera en escritorio, en móvil el panel quedaría
+   transparente y el texto claro de los ítems no se vería. */
+[data-flux-sidebar] {
+    background: var(--t-menu);
+    border: 0;
+}
+
+/* Móvil: panel deslizable con esquinas redondeadas a la derecha y sombra sobre el contenido */
+@media (max-width: 63.999rem) {
+    [data-flux-sidebar] {
+        border-radius: 0 0.75rem 0.75rem 0;
+        box-shadow: 0 10px 40px rgba(4, 12, 30, 0.45);
+    }
+
+    /* Botón para cerrar el menú: claro sobre el azul marino */
+    [data-flux-sidebar] [data-flux-sidebar-collapse] button,
+    [data-flux-sidebar] [data-flux-sidebar-collapse] svg {
+        color: var(--t-menu-texto);
+    }
+
+    [data-flux-sidebar] [data-flux-sidebar-collapse] button:hover {
+        color: #ffffff;
+        background: var(--t-menu-hover);
+    }
+}
+
+/* ---------- Menú lateral flotante y contenido (solo escritorio) ---------- */
+@media (min-width: 64rem) {
+    [data-flux-sidebar] {
+        /* !important: Flux fija la posición y la altura con estilos en línea */
+        position: sticky !important;
+        top: 0.75rem !important;
+        align-self: start !important;
+        height: calc(100dvh - 1.5rem) !important;
+        max-height: calc(100dvh - 1.5rem) !important;
+
+        margin: 0.75rem 0 0.75rem 0.75rem;
+        border-radius: 0.75rem;
+        box-shadow: var(--t-sombra-fuerte);
+    }
+
+    [data-flux-header] {
+        margin: 1rem 1rem 0 1rem;
+    }
+
+    [data-flux-main] {
+        padding: 1.25rem 1rem 2rem 1rem;
+    }
+}
+
+/* Títulos de sección del menú ("Plataforma", "Administración"). Son propios y no un flux:sidebar.group porque
+   Flux oculta los grupos enteros al minimizar el menú (y los íconos se iban con ellos). Con el menú minimizado
+   (Flux le pone el atributo data-flux-sidebar-collapsed-desktop) el título se esconde y aparece una línea fina. */
+.menu-seccion {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--t-menu-titulo);
+}
+
+.menu-seccion-2 {
+    margin-top: 1rem;
+}
+
+.menu-separador {
+    display: none;
+    height: 1px;
+    margin: 0.75rem 0.25rem;
+    background: var(--t-menu-linea);
+}
+
+[data-flux-sidebar-collapsed-desktop] .menu-seccion {
+    display: none;
+}
+
+[data-flux-sidebar-collapsed-desktop] .menu-separador {
+    display: block;
+}
+
+/* Ítems del menú: texto claro sobre el azul marino */
+[data-flux-sidebar-item] {
+    color: var(--t-menu-texto);
+}
+
+[data-flux-sidebar-item] [data-flux-icon] {
+    color: currentColor;
+}
+
+[data-flux-sidebar-item]:hover {
+    background: var(--t-menu-hover);
+    color: #ffffff;
+}
+
+/* Ítem activo: fondo azul más claro, texto blanco y una marca dorada a la izquierda */
+[data-flux-sidebar-item][data-current] {
+    background: var(--t-activo);
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--t-dorado);
+}
+
+/* ---------- Tarjetas ---------- */
+.tarjeta {
+    background: var(--t-tarjeta);
+    border: 1px solid var(--t-borde);
+    border-radius: 0.75rem;
+    box-shadow: var(--t-sombra);
+    padding: 1.25rem;
+}
+
+/* Tarjeta del título de cada página (ícono + título + botones) */
+.tarjeta-titulo {
+    background: var(--t-tarjeta);
+    border: 1px solid var(--t-borde);
+    border-radius: 0.75rem;
+    box-shadow: var(--t-sombra-fuerte);
+    padding: 0.9rem 1.4rem;
+}
+
+.titulo-icono {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.6rem;
+    background: var(--t-icono-bg);
+    color: var(--t-icono-fg);
+}
+
+/* ---------- Tarjetas de indicadores ----------
+   La tarjeta entera va en el tono suave del color y el ícono en el tono fuerte del mismo color.
+   El color significa algo: amarillo = atención, rosa = problema, azul = en proceso, verde = dinero / bien,
+   turquesa = neutro positivo. "neutro" (o sin tono) = azul marino de la marca: es lo normal; ámbar y rosa
+   se reservan para lo que pide atención. */
+.kpi {
+    --kpi-a: #d6e1fb;
+    --kpi-fuerte: #1e3a8a;
+    --kpi-etq: var(--kpi-fuerte);
+    --kpi-texto: var(--t-muted);
+
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.9rem 1rem;
+    border-radius: 0.75rem;
+    /* Borde marcado + franja gruesa a la izquierda: así la tarjeta no se pierde contra el fondo gris azulado */
+    border: 1px solid color-mix(in srgb, var(--kpi-fuerte) 38%, transparent);
+    border-left: 5px solid var(--kpi-fuerte);
+    /* El tono va encima de la tarjeta para que también funcione con tonos translúcidos (modo oscuro) */
+    background: linear-gradient(var(--kpi-a), var(--kpi-a)), var(--t-tarjeta);
+    box-shadow:
+        0 1px 2px rgba(15, 31, 61, 0.1),
+        0 4px 12px rgba(15, 31, 61, 0.08);
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+a.kpi:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--t-sombra-fuerte);
+}
+
+.kpi-icono {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.6rem;
+    color: var(--kpi-fuerte);
+    background: color-mix(in srgb, var(--kpi-fuerte) 16%, transparent);
+}
+
+.kpi-texto {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    text-align: left;
+    line-height: 1.2;
+}
+
+.kpi-etiqueta {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--kpi-etq);
+}
+
+/* La tarjeta es un "container": el número se achica según el ancho real de la tarjeta (no de la pantalla),
+   así un monto largo como "$12,345.00" no se sale cuando hay 5 tarjetas por fila. */
+.kpi {
+    container-type: inline-size;
+}
+
+.kpi-valor {
+    font-size: clamp(1.05rem, 9cqi, 1.6rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--t-texto-fuerte);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Tarjeta angosta: el ícono se achica para dejarle espacio al número */
+@container (max-width: 15rem) {
+    .kpi-icono {
+        width: 2.1rem;
+        height: 2.1rem;
+    }
+
+    .kpi-icono svg {
+        width: 1.15rem;
+        height: 1.15rem;
+    }
+}
+
+.kpi-nota {
+    font-size: 0.75rem;
+    color: var(--kpi-texto);
+}
+
+/* "Por vencer": amarillo (antes era un ámbar anaranjado) */
+.kpi[data-tono="ambar"] {
+    --kpi-a: #ffeaa0;
+    --kpi-fuerte: #ca8a04;
+    --kpi-etq: #8a5d00; /* más oscuro solo para el texto pequeño, por legibilidad */
+}
+.kpi[data-tono="rosa"] {
+    --kpi-a: #fbd5e3;
+    --kpi-fuerte: #be185d;
+}
+.kpi[data-tono="azul"] {
+    --kpi-a: #cfe1ff;
+    --kpi-fuerte: #2563eb;
+}
+.kpi[data-tono="turquesa"] {
+    --kpi-a: #c6efe8;
+    --kpi-fuerte: #0f766e;
+}
+.kpi[data-tono="verde"] {
+    --kpi-a: #c8eed7;
+    --kpi-fuerte: #15803d;
+}
+/* "violeta" quedó de la marca anterior: ahora es el azul marino de siempre */
+.kpi[data-tono="violeta"] {
+    --kpi-a: #d6e1fb;
+    --kpi-fuerte: #1e3a8a;
+}
+
+/* Modo oscuro de las tarjetas de indicadores */
+:root.dark .kpi {
+    --kpi-a: rgba(96, 165, 250, 0.14);
+    --kpi-fuerte: #93b4f5;
+}
+:root.dark .kpi[data-tono="ambar"] {
+    --kpi-a: rgba(250, 204, 21, 0.15);
+    --kpi-fuerte: #facc15;
+}
+:root.dark .kpi[data-tono="rosa"] {
+    --kpi-a: rgba(244, 114, 182, 0.14);
+    --kpi-fuerte: #f9a8d4;
+}
+:root.dark .kpi[data-tono="azul"] {
+    --kpi-a: rgba(59, 130, 246, 0.16);
+    --kpi-fuerte: #7fb0fb;
+}
+:root.dark .kpi[data-tono="turquesa"] {
+    --kpi-a: rgba(45, 212, 191, 0.14);
+    --kpi-fuerte: #5eead4;
+}
+:root.dark .kpi[data-tono="verde"] {
+    --kpi-a: rgba(52, 211, 153, 0.14);
+    --kpi-fuerte: #6ee7b7;
+}
+:root.dark .kpi[data-tono="violeta"] {
+    --kpi-a: rgba(96, 165, 250, 0.14);
+    --kpi-fuerte: #93b4f5;
+}
+/* En oscuro el amarillo ya tiene buen contraste: la etiqueta usa el mismo color fuerte */
+:root.dark .kpi[data-tono="ambar"] {
+    --kpi-etq: #facc15;
+}
+
+/* ---------- Línea de tiempo (vencimientos de licencias y fin de prueba de demos) ----------
+   Componente: resources/views/components/linea-tiempo.blade.php. Eje a la izquierda = hoy. */
+.linea-tiempo {
+    position: relative;
+    height: 100px;
+    min-width: 720px;
+    /* Márgenes a los lados: el primer y el último nombre están centrados en su punto y sobresalen medio ancho */
+    margin: 0.5rem 4.5rem 0;
+}
+.linea-eje {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50px;
+    height: 2px;
+    background: var(--t-borde);
+}
+/* "hoy": marca corta sobre el eje y la palabra en el margen izquierdo, para que no tape nombres */
+.linea-hoy {
+    position: absolute;
+    left: 0;
+    top: 38px;
+    height: 26px;
+    width: 2px;
+    background: #b8893b;
+}
+.linea-hoy::after {
+    content: "hoy";
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #b8893b;
+}
+.linea-punto {
+    position: absolute;
+    top: 42px;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    border-radius: 50%;
+    border: 3px solid var(--t-tarjeta);
+    box-shadow: 0 0 0 1px var(--t-borde);
+}
+.linea-nombre,
+.linea-dato {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+.linea-nombre {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--t-texto-fuerte);
+}
+.linea-dato {
+    font-size: 0.65625rem;
+    color: var(--t-muted);
+}
+
+/* ---------- Detalle desplegable de las tablas (PowerGrid::detail) ----------
+   Mini tabla campo/valor. Usa las variables del tema para que se vea bien en claro y en oscuro. */
+.detalle-caja {
+    padding: 0.75rem 1rem 1rem;
+    background: var(--t-fondo);
+}
+.detalle-tabla {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    border: 1px solid var(--t-borde);
+    border-radius: 0.5rem;
+    background: var(--t-tarjeta);
+    font-size: 0.8125rem;
+}
+.detalle-tabla th,
+.detalle-tabla td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--t-borde);
+}
+.detalle-tabla tr:last-child th,
+.detalle-tabla tr:last-child td {
+    border-bottom: 0;
+}
+.detalle-tabla th {
+    width: 14%;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--t-muted);
+    background: color-mix(in srgb, var(--t-texto-fuerte) 5%, var(--t-tarjeta));
+}
+.detalle-tabla td {
+    width: 36%;
+    font-weight: 500;
+    color: var(--t-texto-fuerte);
+}
+@media (max-width: 767px) {
+    .detalle-caja {
+        padding-left: 1rem;
+    }
+    .detalle-tabla th,
+    .detalle-tabla td {
+        width: auto;
+    }
+}
+
+/* ---------- Menú de acciones de una fila (tres puntos) ---------- */
+.menu-acc-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    color: var(--t-muted);
+    background: transparent;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+.menu-acc-btn:hover,
+.menu-acc-btn[aria-expanded="true"] {
+    color: var(--t-texto-fuerte);
+    background: color-mix(in srgb, var(--t-texto-fuerte) 10%, transparent);
+}
+.menu-acc-btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+.menu-acc-panel {
+    z-index: 60;
+    min-width: 12rem;
+    padding: 0.25rem;
+    border: 1px solid var(--t-borde);
+    border-radius: 0.6rem;
+    background: var(--t-tarjeta);
+    box-shadow: 0 8px 24px rgba(15, 31, 61, 0.18);
+}
+.menu-acc-item {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.4rem;
+    text-align: left;
+    font-size: 0.8125rem;
+    color: var(--t-texto-fuerte);
+    cursor: pointer;
+}
+.menu-acc-item:hover {
+    background: color-mix(in srgb, var(--t-texto-fuerte) 8%, transparent);
+}
+.menu-acc-peligro {
+    color: #e11d48;
+}
+.menu-acc-peligro:hover {
+    background: rgba(244, 63, 94, 0.12);
+}
+.menu-acc-iconos {
+    display: flex;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.4rem;
+}
+.menu-acc-sep {
+    height: 1px;
+    margin: 0.25rem 0;
+    background: var(--t-borde);
+}
+
+/* ---------- Pantalla de acceso (login, registro, recuperar contraseña) ----------
+   Layout: resources/views/components/layouts/auth/simple.blade.php
+   Formulario: resources/views/livewire/auth/login.blade.php. La imagen es public/images/login-paisaje.jpg. */
+.login-fondo {
+    position: fixed;
+    inset: 0;
+    background-color: #1470e0;
+    background-size: cover;
+    background-position: center bottom;
+}
+/* Velo suave para que la tarjeta destaque sobre el paisaje */
+.login-fondo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 30, 80, 0.28);
+}
+
+.login-tarjeta {
+    overflow: hidden;
+    border-radius: 1.25rem;
+    background: #fff;
+    box-shadow: 0 24px 60px rgba(4, 20, 60, 0.5);
+}
+
+.login-cabecera {
+    position: relative;
+    height: 15rem;
+}
+.login-ilustracion {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 62%;
+}
+.login-cabecera-texto {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 1.5rem 1.5rem 0;
+    text-align: center;
+    color: #fff;
+}
+.login-cabecera-texto h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-shadow: 0 2px 10px rgba(0, 30, 90, 0.45);
+}
+.login-cabecera-texto p {
+    font-size: 0.8125rem;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.login-cuerpo {
+    padding: 1.75rem 2rem 2rem;
+    background: #fff;
+    color: #0d2a5c;
+}
+
+/* Título en píldora */
+.login-titulo {
+    padding: 0.55rem 2rem;
+    border-radius: 999px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #fff;
+    background: linear-gradient(135deg, #1a8cff, #1257c9);
+    box-shadow: 0 6px 16px rgba(18, 87, 201, 0.35);
+}
+
+/* Campos de Flux (vienen del slot): píldora de azul claro, ícono azul, texto marino.
+   Solo los <input>: el checkbox de Flux es otro elemento (<ui-checkbox>) y no debe tomar este estilo.
+   El padding izquierdo deja lugar al ícono y el derecho al ojo de "ver contraseña". */
+.login-tarjeta
+    input[data-flux-control]:not([type="checkbox"]):not([type="radio"]) {
+    border: 0;
+    border-radius: 999px;
+    background: #cfe4fd;
+    color: #0d2a5c;
+    box-shadow: none;
+    padding-inline-start: 2.9rem;
+    padding-inline-end: 2.9rem;
+}
+.login-tarjeta input[data-flux-control]::placeholder {
+    color: #5f84b8;
+}
+.login-tarjeta [data-flux-input] svg {
+    color: #1470e0;
+}
+.login-tarjeta input[data-flux-control]:focus {
+    outline: 2px solid #1a8cff;
+    outline-offset: 1px;
+}
+
+/* Botón de ingreso: píldora azul, centrado */
+.login-tarjeta .login-boton,
+.login-tarjeta [data-flux-button].login-boton {
+    min-width: 9rem;
+    border-radius: 999px;
+    border: 0;
+    color: #fff;
+    background: linear-gradient(135deg, #1a8cff, #1257c9);
+    box-shadow: 0 6px 16px rgba(18, 87, 201, 0.35);
+}
+
+/* Texto del formulario siempre legible sobre blanco (la tarjeta no cambia en modo oscuro) */
+.login-tarjeta [data-flux-checkbox] ~ *,
+.login-tarjeta label {
+    color: #0d2a5c;
+}
+.login-tarjeta a[data-flux-link],
+.login-tarjeta a {
+    color: #1470e0;
+}
+
+@media (max-width: 420px) {
+    .login-cuerpo {
+        padding: 1.5rem 1.25rem 1.75rem;
+    }
+}
+
+/* ============================================================================
+   RED DE SEGURIDAD
+   Estas reglas consiguen lo mismo que los cambios hechos en las vistas (sidebar.blade.php y app.blade.php),
+   directamente desde el CSS. Así el aspecto no depende de que TODAS las vistas estén al día: si alguna quedó
+   sin actualizar o en caché, esto igual lo cubre. Si las vistas ya están bien, estas reglas no estorban.
+   ============================================================================ */
+
+@media (min-width: 64rem) {
+    /* Encabezado y menú fijos: solo se desplaza el contenido (equivale a <flux:main inset>) */
+    body:has(> [data-flux-main]) {
+        height: 100dvh;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    [data-flux-main] {
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* El botón de minimizar de dentro del menú no se muestra en escritorio: para eso está la hamburguesa */
+    [data-flux-sidebar-collapse] {
+        display: none !important;
+    }
+}
+
+/* Con el menú minimizado Flux esconde los grupos enteros (y los íconos se van con ellos).
+   Se fuerzan visibles y se esconde solo el título del grupo. */
+[data-flux-sidebar-collapsed-desktop] [data-flux-sidebar-group] {
+    display: flex !important;
+}
+
+[data-flux-sidebar-collapsed-desktop]
+    [data-flux-sidebar-group]
+    > div.truncate:first-child {
+    display: none;
+}
+
+/* ============================================================================
+   Logo de Software4tech en el menú (componente components/app-logo.blade.php)
+   - Menú expandido:  el nombre completo (versión oscura o clara según el modo).
+   - Menú minimizado: solo el "4", dentro de una baldosa blanca para que se lea en cualquier modo.
+   Flux le pone al menú el atributo data-flux-sidebar-collapsed-desktop cuando está minimizado.
+   ============================================================================ */
+.logo-menu {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.logo-completo-claro,
+.logo-completo-oscuro {
+    height: 2rem;
+    width: auto;
+    max-width: 100%;
+}
+
+/* El menú es azul marino en claro y oscuro: se usa siempre la versión del logo para fondo oscuro. */
+.logo-completo-claro {
+    display: none;
+}
+
+.logo-completo-oscuro {
+    display: block;
+}
+
+.logo-icono {
+    display: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0.3rem;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    object-fit: contain;
+}
+
+[data-flux-sidebar-collapsed-desktop] .logo-completo-claro,
+[data-flux-sidebar-collapsed-desktop] .logo-completo-oscuro {
+    display: none !important;
+}
+
+[data-flux-sidebar-collapsed-desktop] .logo-icono {
+    display: block;
+}
+
+/* ============================================================================
+   Botones de acción de las tablas (PowerGrid). Cada función tiene su color:
+     celeste = ver pagos | ámbar = editar | azul marino = renovar y permisos
+     verde = activar / reactivar | rojo = desactivar / dar de baja
+   Están definidos aquí, en CSS normal, y no con clases de Tailwind dentro de los *Tabla.php:
+   Tailwind solo genera las clases que encuentra en los archivos que escanea, y esos no se escanean.
+   ============================================================================ */
+.btn-accion {
+    --b-fondo: #f3f4f6;
+    --b-borde: #d1d5db;
+    --b-icono: #4b5563;
+    --b-hover: #e5e7eb;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    margin: 0 0.125rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--b-borde);
+    background: var(--b-fondo);
+    color: var(--b-icono);
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        transform 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.btn-accion:hover {
+    background: var(--b-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 31, 61, 0.14);
+}
+
+.btn-accion:focus-visible {
+    outline: 2px solid var(--b-icono);
+    outline-offset: 2px;
+}
+
+.btn-celeste {
+    --b-fondo: #e0f2fe;
+    --b-borde: #bae6fd;
+    --b-icono: #0369a1;
+    --b-hover: #bae6fd;
+}
+.btn-ambar {
+    --b-fondo: #fef3c7;
+    --b-borde: #fcd34d;
+    --b-icono: #b45309;
+    --b-hover: #fde68a;
+}
+.btn-violeta {
+    --b-fondo: #e8eefc;
+    --b-borde: #c3d3f7;
+    --b-icono: #1e3a8a;
+    --b-hover: #d5e1fa;
+}
+.btn-verde {
+    --b-fondo: #d1fae5;
+    --b-borde: #6ee7b7;
+    --b-icono: #047857;
+    --b-hover: #a7f3d0;
+}
+.btn-gris {
+    --b-fondo: #e8ebf0;
+    --b-borde: #cbd2dd;
+    --b-icono: #475569;
+    --b-hover: #d6dce6;
+}
+.btn-rojo {
+    --b-fondo: #fee2e2;
+    --b-borde: #fca5a5;
+    --b-icono: #b91c1c;
+    --b-hover: #fecaca;
+}
+
+:root.dark .btn-gris {
+    --b-fondo: rgba(148, 163, 184, 0.14);
+    --b-borde: rgba(148, 163, 184, 0.4);
+    --b-icono: #cbd5e1;
+    --b-hover: rgba(148, 163, 184, 0.26);
+}
+:root.dark .btn-celeste {
+    --b-fondo: rgba(56, 189, 248, 0.14);
+    --b-borde: rgba(56, 189, 248, 0.4);
+    --b-icono: #7dd3fc;
+    --b-hover: rgba(56, 189, 248, 0.26);
+}
+:root.dark .btn-ambar {
+    --b-fondo: rgba(251, 191, 36, 0.14);
+    --b-borde: rgba(251, 191, 36, 0.4);
+    --b-icono: #fcd34d;
+    --b-hover: rgba(251, 191, 36, 0.26);
+}
+:root.dark .btn-violeta {
+    --b-fondo: rgba(96, 165, 250, 0.16);
+    --b-borde: rgba(96, 165, 250, 0.4);
+    --b-icono: #93b4f5;
+    --b-hover: rgba(96, 165, 250, 0.28);
+}
+:root.dark .btn-verde {
+    --b-fondo: rgba(52, 211, 153, 0.14);
+    --b-borde: rgba(52, 211, 153, 0.4);
+    --b-icono: #6ee7b7;
+    --b-hover: rgba(52, 211, 153, 0.26);
+}
+:root.dark .btn-rojo {
+    --b-fondo: rgba(248, 113, 113, 0.14);
+    --b-borde: rgba(248, 113, 113, 0.4);
+    --b-icono: #fca5a5;
+    --b-hover: rgba(248, 113, 113, 0.26);
+}

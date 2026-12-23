@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@import "../../vendor/livewire/flux/dist/flux.css";
+@import "../../vendor/power-components/livewire-powergrid/resources/css/tailwind4.css";
+
+/* Tema visual «Marino y plata» (menú azul marino, tarjetas blancas). Para volver al estilo anterior, quita esta línea. */
+@import "./tema.css";
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../app/Livewire/*Table.php';
+@source '../../app/Livewire/**/*Table.php';
+@source '../../vendor/power-components/livewire-powergrid/src/Themes/Tailwind.php';
+@source '../../vendor/power-components/livewire-powergrid/resources/views/**/*.php';
+
+@theme {
+    --font-sans:
+        "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Noto Color Emoji";
+
+    --color-zinc-50: #fafafa;
+    --color-zinc-100: #f5f5f5;
+    --color-zinc-200: #e5e5e5;
+    --color-zinc-300: #d4d4d4;
+    --color-zinc-400: #a3a3a3;
+    --color-zinc-500: #737373;
+    --color-zinc-600: #525252;
+    --color-zinc-700: #404040;
+    --color-zinc-800: #262626;
+    --color-zinc-900: #171717;
+    --color-zinc-950: #0a0a0a;
+
+    --color-pg-primary-50: #f5f7fb;
+    --color-pg-primary-100: #eaeef6;
+    --color-pg-primary-200: #d7deec;
+    --color-pg-primary-300: #b9c5dd;
+    --color-pg-primary-400: #8d9dbe;
+    --color-pg-primary-500: #667a9f;
+    --color-pg-primary-600: #4e6085;
+    --color-pg-primary-700: #3f4e6d;
+    --color-pg-primary-800: #2f3b54;
+    --color-pg-primary-900: #1f283a;
+    --color-pg-primary-950: #131a28;
+
+    --color-accent: #2563eb;
+    --color-accent-content: #1d4ed8;
+    --color-accent-foreground: #ffffff;
+}
+
+@layer theme {
+    .dark {
+        --color-accent: #3b82f6;
+        --color-accent-content: #93b4f5;
+        --color-accent-foreground: #0b1220;
+    }
+}
+
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+[data-flux-field]:not(ui-radio, ui-checkbox) {
+    @apply grid gap-2;
+}
+
+[data-flux-label] {
+    @apply !mb-0 !leading-tight;
+}
+
+input:focus[data-flux-control],
+textarea:focus[data-flux-control],
+select:focus[data-flux-control] {
+    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+}
+
+/*
+ * Tablas de PowerGrid (#power-grid-table-base; no afecta otras tablas): cada columna mide lo justo para su
+ * contenido y solo la columna marcada con ->bodyAttribute('pg-flex') (Empresa,
+ * Nombre...) se queda con el espacio que sobra.
+ * Ojo: PowerGrid pone en cada <th> un style inline "width: max-content !important",
+ * por eso las reglas van sobre las celdas <td> (cuerpo y fila de filtros).
+ */
+/* En una capa: las tablas propias del sistema (p. ej. .detalle-tabla en tema.css, que
+   va sin capa) siguen mandando sobre estas reglas aunque estén dentro de PowerGrid. */
+@layer components {
+    #power-grid-table-base table td {
+        width: 1px;
+    }
+
+    #power-grid-table-base table td.pg-flex {
+        width: 100%;
+    }
+
+    /* Filtros: ocupan exactamente el ancho de su columna (width 0 + min-width 100%
+       evita que el input ensanche la columna) y la columna tiene un mínimo para escribir. */
+    #power-grid-table-base table td input:not([type="checkbox"]):not([type="radio"]),
+    #power-grid-table-base table td select {
+        width: 0 !important;
+        min-width: 100% !important;
+    }
+
+    #power-grid-table-base table td:has(input:not([type="checkbox"]):not([type="radio"])),
+    #power-grid-table-base table td:has(select) {
+        min-width: 8rem;
+    }
+}
+
+/* \[:where(&)\]:size-4 {
+    @apply size-4;
+} */
