@@ -61,7 +61,23 @@ final class EmpresasTabla extends PowerGridComponent
         // Sin este permiso no se consulta nada (responde 403).
         Gate::authorize('beta.empresas.index');
 
-        return Empresa::query();
+        // usuarios_registrados: usuarios ACTIVOS del CMMS de esa empresa, sin el usuario
+        // de soporte que crea beta al dar de alta la empresa (soporte.*): es nuestro.
+        // licenciasActivas (con su plan y la suma de usuarios contratados): una sola
+        // consulta para toda la página, sin N+1.
+        return Empresa::query()
+            ->select('empresas.*')
+            ->selectSub(
+                DB::table('users')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('users.empresa_id', 'empresas.id')
+                    ->where('users.active', 1)
+                    ->where('users.username', 'not like', 'soporte.%'),
+                'usuarios_registrados'
+            )
+            ->with(['licenciasActivas' => fn($q) => $q
+                ->with('plan')
+                ->withSum('detalleUsuarios as usuarios_contratados', 'cantidad')]);
     }
 
     public function relationSearch(): array
@@ -86,6 +102,12 @@ final class EmpresasTabla extends PowerGridComponent
             ->add('pais_nombre', fn(Empresa $model) => Paises::nombre($model->pais))
             ->add('direccion')
 
+            // Empresa: nombre comercial y, debajo, razón social · correo
+            ->add('empresa_html', fn(Empresa $model) => Blade::render(
+                '<x-empresas.nombre :nombre="$n" :razon="$r" :email="$e" />',
+                ['n' => $model->nombre_comercial, 'r' => $model->razon_social, 'e' => $model->email]
+            ))
+
             // Badge de estado: verde si está activa, gris si está inactiva
             ->add('estado_badge', function (Empresa $model) {
                 [$label, $color] = $model->active ? ['Activa', 'green'] : ['Inactiva', 'zinc'];
@@ -96,59 +118,39 @@ final class EmpresasTabla extends PowerGridComponent
                 );
             })
 
-            // Tipo de cuenta: demo (con o sin la prueba vencida), con licencia, o sin licencia
-            ->add('licencia_badge', function (Empresa $model) {
-                [$label, $color] = match (true) {
-                    $model->trial_ends_at !== null && $model->trial_ends_at->isPast() => ['Demo vencida', 'rose'],
-                    $model->trial_ends_at !== null => ['Demo hasta ' . $model->trial_ends_at->format('d/m/Y'), 'violet'],
-                    $model->con_licencia === '1' => ['Con licencia', 'green'],
-                    default => ['Sin licencia', 'zinc'],
-                };
+            // Licencia: demo, "Con licencia" + código de la licencia activa, o "Sin licencia"
+            ->add('licencia_html', fn(Empresa $model) => Blade::render(
+                '<x-empresas.licencia :codigo="$c" :con-licencia="$con" :demo-hasta="$demo" />',
+                [
+                    'c' => $model->licenciasActivas->first()?->codigo_licencia,
+                    'con' => $model->con_licencia === '1',
+                    'demo' => $model->trial_ends_at,
+                ]
+            ))
 
-                return Blade::render(
-                    '<flux:badge color="{{ $color }}" size="sm">{{ $label }}</flux:badge>',
-                    ['color' => $color, 'label' => $label]
-                );
-            })
+            // Plan de la licencia activa, con su periodo
+            ->add('plan_html', fn(Empresa $model) => Blade::render(
+                '<x-empresas.plan :nombre="$n" :lapso="$l" />',
+                ['n' => $model->licenciasActivas->first()?->plan?->nombre, 'l' => $model->licenciasActivas->first()?->plan?->lapso]
+            ))
 
-            // Usuarios contratados: suma de los usuarios de sus licencias activas (vigentes o por vencer), de todos los
-            // tipos. El desglose por tipo está en el detalle desplegable.
-            ->add('usuarios_total', function (Empresa $model) {
-                $total = (int) $model->licencias()
-                    ->whereIn('estado', ['V', 'X'])
-                    ->withSum('detalleUsuarios as usuarios', 'cantidad')
-                    ->get()
-                    ->sum('usuarios');
+            // Monto por periodo de la licencia activa
+            ->add('monto_html', fn(Empresa $model) => Blade::render(
+                '<x-empresas.monto :monto="$m" :periodicidad="$p" />',
+                ['m' => $model->licenciasActivas->first()?->monto, 'p' => $model->licenciasActivas->first()?->periodicidad]
+            ))
 
-                return $total > 0 ? (string) $total : '—';
-            })
+            // Usuarios: registrados / contratados (suma de sus licencias activas), con barra de llenado
+            ->add('usuarios_html', fn(Empresa $model) => Blade::render(
+                '<x-empresas.usuarios :registrados="$r" :contratados="$c" />',
+                ['r' => (int) $model->usuarios_registrados, 'c' => (int) $model->licenciasActivas->sum('usuarios_contratados')]
+            ))
 
-            // Próximo pago = vencimiento de su licencia vigente (o por vencer).
-            // Rojo con 7 días o menos, ámbar con 15 o menos, verde después.
-            ->add('proximo_pago', function (Empresa $model) {
-                $vencimiento = $model->licencias()
-                    ->whereIn('estado', ['V', 'X'])
-                    ->orderBy('fecha_vencimiento')
-                    ->value('fecha_vencimiento');
-
-                if (! $vencimiento) {
-                    return '—';
-                }
-
-                $fecha = Carbon::parse($vencimiento);
-                $dias = (int) now()->startOfDay()->diff($fecha->copy()->startOfDay())->format('%r%a');
-
-                $color = match (true) {
-                    $dias <= 7 => 'red',
-                    $dias <= 15 => 'amber',
-                    default => 'green',
-                };
-
-                return Blade::render(
-                    '<flux:badge color="{{ $color }}" size="sm">{{ $texto }}</flux:badge>',
-                    ['color' => $color, 'texto' => $fecha->format('d/m/Y')]
-                );
-            })
+            // Próximo pago = vencimiento de su licencia activa (la que vence primero)
+            ->add('proximo_pago', fn(Empresa $model) => Blade::render(
+                '<x-empresas.proximo-pago :fecha="$f" />',
+                ['f' => $model->licenciasActivas->first()?->fecha_vencimiento]
+            ))
 
             // Menú de tres puntos con las acciones de la fila + botón "Ver detalles" a su izquierda
             // (components/menu-acciones.blade.php, el mismo de Licencias).
@@ -176,11 +178,12 @@ final class EmpresasTabla extends PowerGridComponent
                 ->sortable()
                 ->searchable(),
 
-            Column::make('Nombre comercial', 'nombre_comercial')
+            // Nombre comercial + razón social · correo debajo
+            Column::make('Empresa', 'empresa_html', 'nombre_comercial')
                 ->bodyAttribute('pg-flex') // se queda con el espacio que sobra (app.css)
                 ->sortable()
                 ->searchable(),
-            
+
             Column::make('País', 'pais_nombre', 'pais')
                 ->sortable()
                 ->searchable(),
@@ -191,9 +194,16 @@ final class EmpresasTabla extends PowerGridComponent
             Column::make('Teléfono', 'telefono')->searchable()->hidden(),
             Column::make('País', 'pais')->searchable()->hidden(),
 
-            Column::make('Licencia', 'licencia_badge'),
+            Column::make('Licencia', 'licencia_html'),
 
-            Column::make('Usuarios', 'usuarios_total'),
+            Column::make('Plan', 'plan_html'),
+
+            // El monto solo lo ve quien puede ver montos de licencias
+            ...(Gate::allows('beta.licenses.monto.ver')
+                ? [Column::make('Monto', 'monto_html')]
+                : []),
+
+            Column::make('Usuarios', 'usuarios_html'),
 
             Column::make('Próximo pago', 'proximo_pago'),
 

@@ -36,6 +36,17 @@ class Empresa extends Model
         return $this->hasMany(Licencias::class, 'empresa_id');
     }
 
+    /**
+     * Licencias Vigentes o Por vencer, la que vence primero adelante. Es la
+     * relación que usa la tabla de Empresas (con eager loading, sin N+1).
+     */
+    public function licenciasActivas(): HasMany
+    {
+        return $this->hasMany(Licencias::class, 'empresa_id')
+            ->whereIn('estado', ['V', 'X'])
+            ->orderBy('fecha_vencimiento');
+    }
+
     public function licenciaActiva(): ?Licencias
     {
         return $this->licencias()

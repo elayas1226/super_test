@@ -51,7 +51,9 @@
     $hayVacia = collect($opciones)->contains(fn($o) => (string) ($o['value'] ?? '') === '');
 @endphp
 
-<flux:field>
+{{-- min-w-0 + columna minmax(0,1fr): un texto largo (p. ej. el nombre de una empresa) se corta con "…"
+     en vez de ensanchar el campo y salirse de su columna. --}}
+<flux:field class="min-w-0" style="grid-template-columns: minmax(0, 1fr)">
     @if ($label)
         <flux:label for="{{ $idCampo }}">{{ $label }}</flux:label>
     @endif
@@ -109,7 +111,7 @@
             this.visibles()[this.activo]?.scrollIntoView({ block: 'nearest' });
         },
     }" x-modelable="valor" {{ $attributes->whereStartsWith('wire:model') }}
-        x-on:keydown.escape.stop="cerrar()" x-on:click.outside="cerrar()" class="relative">
+        x-on:keydown.escape.stop="cerrar()" x-on:click.outside="cerrar()" class="relative min-w-0">
 
         {{-- Campo visible: muestra la opción elegida (con su badge) o el placeholder --}}
         <button type="button" id="{{ $idCampo }}" x-ref="boton" @disabled($disabled)

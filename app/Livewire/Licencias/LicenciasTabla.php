@@ -3,9 +3,11 @@
 namespace App\Livewire\Licencias;
 
 use App\Models\Licencias\Licencias as Licencia;
+use App\Support\Paises;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use PowerComponents\LivewirePowerGrid\Column;
@@ -67,8 +69,20 @@ final class LicenciasTabla extends PowerGridComponent
         //
         // renovaciones_count: cuántos pagos de renovación tiene la licencia
         // (los que traen fecha_vencimiento_anterior). De ahí sale "Renovada".
+        // usuarios_contratados: suma de su detalle. usuarios_registrados: usuarios ACTIVOS
+        // del CMMS de su empresa, sin el usuario soporte.* (misma regla que en Empresas).
         return Licencia::query()
+            ->select('licencias.*')
+            ->selectSub(
+                DB::table('users')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('users.empresa_id', 'licencias.empresa_id')
+                    ->where('users.active', 1)
+                    ->where('users.username', 'not like', 'soporte.%'),
+                'usuarios_registrados'
+            )
             ->with(['empresa', 'plan'])
+            ->withSum('detalleUsuarios as usuarios_contratados', 'cantidad')
             ->withCount([
                 'pagos as renovaciones_count' => fn($q) => $q->whereNotNull('fecha_vencimiento_anterior'),
             ]);
@@ -98,6 +112,50 @@ final class LicenciasTabla extends PowerGridComponent
             // Nombre de empresa y plan, en vez del id crudo
             ->add('empresa_nombre', fn(Licencia $model) => e($model->empresa?->razon_social ?? '—'))
             ->add('plan_nombre', fn(Licencia $model) => e($model->plan?->nombre ?? '—'))
+
+            // Empresa: nombre comercial y, debajo, código · país
+            ->add('empresa_html', fn(Licencia $model) => Blade::render(
+                '<x-licencias.empresa :nombre="$n" :codigo="$c" :pais="$p" />',
+                [
+                    'n' => $model->empresa?->nombre_comercial ?: $model->empresa?->razon_social,
+                    'c' => $model->empresa?->cod,
+                    'p' => $model->empresa?->pais ? Paises::nombre($model->empresa->pais) : null,
+                ]
+            ))
+
+            // Plan con su periodo (mismo componente que en Empresas)
+            ->add('plan_html', fn(Licencia $model) => Blade::render(
+                '<x-empresas.plan :nombre="$n" :lapso="$l" />',
+                ['n' => $model->plan?->nombre, 'l' => $model->plan?->lapso]
+            ))
+
+            // Vigencia: inicio → vencimiento, barra de avance y días que quedan
+            ->add('vigencia_html', fn(Licencia $model) => Blade::render(
+                '<x-licencias.vigencia :inicio="$i" :fin="$f" :estado="$e" :lapso="$l" />',
+                ['i' => $model->fecha_inicio, 'f' => $model->fecha_vencimiento, 'e' => $model->estado, 'l' => $model->plan?->lapso]
+            ))
+
+            // Usuarios: registrados de la empresa / contratados en esta licencia
+            ->add('usuarios_html', fn(Licencia $model) => Blade::render(
+                '<x-empresas.usuarios :registrados="$r" :contratados="$c" />',
+                ['r' => (int) $model->usuarios_registrados, 'c' => (int) $model->usuarios_contratados]
+            ))
+
+            // Monto por periodo
+            ->add('monto_html', fn(Licencia $model) => Blade::render(
+                '<x-empresas.monto :monto="$m" :periodicidad="$p" />',
+                ['m' => $model->monto, 'p' => $model->periodicidad]
+            ))
+
+            ->add('renovaciones_html', fn(Licencia $model) => Blade::render(
+                '<x-licencias.renovaciones :veces="$v" />',
+                ['v' => (int) ($model->renovaciones_count ?? 0)]
+            ))
+
+            ->add('registrado_html', fn(Licencia $model) => Blade::render(
+                '<x-licencias.registrado :fecha="$f" />',
+                ['f' => $model->created_at]
+            ))
 
             ->add('fecha_inicio_formatted', fn(Licencia $model) => Carbon::parse($model->fecha_inicio)->format('d/m/Y'))
             ->add('fecha_vencimiento_formatted', fn(Licencia $model) => Carbon::parse($model->fecha_vencimiento)->format('d/m/Y'))
@@ -177,29 +235,32 @@ final class LicenciasTabla extends PowerGridComponent
     {
         return [
             // Column::make('Id', 'id'),
-            Column::make('Codigo licencia', 'codigo_licencia')
+            // Orden: código, empresa, plan, vigencia, usuarios, monto, renovaciones,
+            // registrado, estado y acciones. El resto va en el detalle desplegable.
+            Column::make('Código licencia', 'codigo_licencia')
                 ->sortable()
                 ->searchable(),
 
-            Column::make('Empresa', 'empresa_nombre')
-                ->bodyAttribute('pg-flex') // se queda con el espacio que sobra (app.css)
-                ->sortable()
-                ->searchable(),
+            Column::make('Empresa', 'empresa_html'),
 
-            Column::make('Plan', 'plan_nombre')
-                ->sortable()
-                ->searchable(),
+            Column::make('Plan', 'plan_html'),
 
-
-            // Fecha de inicio, periodicidad, descuento, observaciones, renovaciones y fecha de alta
-            // viven en el detalle desplegable de cada fila: la tabla queda sin scroll horizontal.
-            Column::make('Fecha vencimiento', 'fecha_vencimiento_formatted', 'fecha_vencimiento')
+            // Línea de tiempo: es la columna que se queda con el espacio que sobra (app.css)
+            Column::make('Vigencia', 'vigencia_html', 'fecha_vencimiento')
+                ->bodyAttribute('pg-flex')
                 ->sortable(),
 
+            Column::make('Usuarios', 'usuarios_html'),
+
             ...$this->cuando(Gate::allows('beta.licenses.monto.ver'), [
-                Column::make('Monto', 'monto')
+                Column::make('Monto', 'monto_html', 'monto')
                     ->sortable(),
             ]),
+
+            Column::make('Renovaciones', 'renovaciones_html'),
+
+            Column::make('Registrado', 'registrado_html', 'created_at')
+                ->sortable(),
 
             // Estado como badge de color, en vez del char crudo (V/X/N/P/C)
             Column::make('Estado', 'estado_badge', 'estado')
