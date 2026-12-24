@@ -906,3 +906,82 @@ a.kpi:hover {
     --b-icono: #fca5a5;
     --b-hover: rgba(248, 113, 113, 0.26);
 }
+
+/* ---------- Dashboard: indicadores compactos ----------
+   Tarjeta blanca (la misma .tarjeta). El color aparece solo cuando hay algo que mirar:
+   .dash-kpi-alerta (ámbar) y .dash-kpi-peligro (rojo) pintan una franja arriba. */
+.dash-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 1.15rem;
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+a.dash-kpi:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--t-sombra-fuerte);
+}
+
+.dash-kpi-alerta {
+    border-top: 3px solid #f59e0b;
+}
+
+.dash-kpi-peligro {
+    border-top: 3px solid #ef4444;
+}
+
+.dash-kpi-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1.4rem;
+}
+
+.dash-kpi-etiqueta {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--t-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-kpi-fila {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.dash-kpi-valor {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--t-texto-fuerte);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dash-kpi-nota {
+    font-size: 0.75rem;
+    color: var(--t-muted);
+}
+
+.dash-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    flex: none;
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}

@@ -72,18 +72,18 @@
             @canany(['beta.tipos_usuario.index', 'beta.planes.index', 'beta.usuarios.index', 'beta.roles.index'])
                 <div class="menu-seccion menu-seccion-2">Administración</div>
                 <div class="menu-separador"></div>
+                
+                @can('beta.planes.index')
+                    <flux:sidebar.item icon="rectangle-stack" :href="route('planes')"
+                        :current="request()->routeIs('planes')" wire:navigate>
+                        {{ __('Planes') }}
+                    </flux:sidebar.item>
+                @endcan
 
                 @can('beta.tipos_usuario.index')
                     <flux:sidebar.item icon="user-group" :href="route('tipos-usuario')"
                         :current="request()->routeIs('tipos-usuario')" wire:navigate>
                         {{ __('Tipos de usuario') }}
-                    </flux:sidebar.item>
-                @endcan
-
-                @can('beta.planes.index')
-                    <flux:sidebar.item icon="rectangle-stack" :href="route('planes')"
-                        :current="request()->routeIs('planes')" wire:navigate>
-                        {{ __('Planes') }}
                     </flux:sidebar.item>
                 @endcan
 

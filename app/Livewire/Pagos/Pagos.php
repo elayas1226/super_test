@@ -104,6 +104,12 @@ class Pagos extends Component
     public function mount(): void
     {
         Gate::authorize('beta.pagos.index');
+
+        // Acceso rápido desde el Dashboard (?nuevo=1): abre el formulario vacío al entrar.
+        if (request()->boolean('nuevo') && Gate::allows('beta.pagos.create')) {
+            $this->nuevo();
+            Flux::modal('pago-form')->show();
+        }
     }
 
     public function updated(string $property): void

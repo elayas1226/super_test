@@ -124,6 +124,12 @@ class Licencias extends Component
         Gate::authorize('beta.licenses.index');
 
         $this->cargarCantidades();
+
+        // Acceso rápido desde el Dashboard (?nuevo=1): abre el formulario vacío al entrar.
+        if (request()->boolean('nuevo') && Gate::allows('beta.licenses.create')) {
+            $this->nuevo();
+            Flux::modal('nueva-licencia')->show();
+        }
     }
 
     /**
